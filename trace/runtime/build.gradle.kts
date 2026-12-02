@@ -12,7 +12,7 @@ plugins {
 
 kotlin {
     jvm {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     @Suppress("UnstableApiUsage")
     androidLibrary {
@@ -24,7 +24,7 @@ kotlin {
             }
         }
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     iosArm64()
     iosSimulatorArm64()

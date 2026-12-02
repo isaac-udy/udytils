@@ -282,7 +282,7 @@ class TracePluginTest {
             "-d", out.absolutePath,
             "-classpath", (classpath.map { it.absolutePath } + System.getProperty("java.class.path")).joinToString(File.pathSeparator),
             "-no-stdlib",
-            "-jvm-target", "11",
+            "-jvm-target", "17",
             "-Xplugin=" + System.getProperty("trace.plugin.classpath").split(File.pathSeparator).filter { File(it).exists() }.joinToString(","),
             "-P", "plugin:$PLUGIN_ID:manifestDir=${manifests.absolutePath}",
             "-P", "plugin:$PLUGIN_ID:instrument=$instrument",
