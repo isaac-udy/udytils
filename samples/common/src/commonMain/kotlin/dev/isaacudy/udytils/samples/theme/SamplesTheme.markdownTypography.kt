@@ -67,7 +67,6 @@ val SamplesTheme.markdownTypography: MarkdownTypography
             ordered = text,
             bullet = text,
             list = text,
-            link = link,
             textLink = TextLinkStyles(style = link.toSpanStyle()),
             table = text,
         )
