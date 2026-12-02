@@ -2,13 +2,13 @@
 udytilsVersionName = "1.8.0"
 
 kotlin = "2.4.21"
-ksp = "2.3.9"
+ksp = "2.3.14"
 
 # Must match the AGP version of every build that includes this one as a composite (ukpt, enro):
 # Gradle refuses to load two AGP versions in one build. androidx Compose 1.12 (Compose
 # Multiplatform 1.12) requires AGP 9.1.0+ and compileSdk 37. IntelliJ IDEA 2026.1 syncs AGP only
 # up to 9.0.0; use Android Studio for Android work until the IDE catches up.
-agp = "9.2.1"
+agp = "9.4.1"
 android-minSdk = "24"
 android-compileSdk = "37"
 android-compileSdkMinor = "1"
