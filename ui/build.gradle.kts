@@ -25,7 +25,11 @@ kotlin {
     androidLibrary {
         namespace = "$group.ui"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         // The AGP KMP library plugin disables Android resource processing (and the module's assets
         // artifact) by default. Compose Multiplatform ships this module's composeResources
         // (strings.xml → .cvr) as Android assets, so without this flag consuming apps never

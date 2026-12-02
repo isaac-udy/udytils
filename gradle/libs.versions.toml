@@ -9,8 +9,9 @@ ksp = "2.3.9"
 # Multiplatform 1.12) requires AGP 9.1.0+ and compileSdk 37. IntelliJ IDEA 2026.1 syncs AGP only
 # up to 9.0.0; use Android Studio for Android work until the IDE catches up.
 agp = "9.2.1"
-android-minSdk = "21"
+android-minSdk = "24"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-targetSdk = "37"
 
 maven-publish = "0.34.0"

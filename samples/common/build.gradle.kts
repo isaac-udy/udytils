@@ -18,8 +18,12 @@ kotlin {
     @Suppress("UnstableApiUsage")
     androidLibrary {
         namespace = "dev.isaacudy.udytils.samples.common"
-        minSdk = 23
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
