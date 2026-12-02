@@ -16,7 +16,7 @@ plugins {
 // :samples:app:android and depends on this library's Android variant.
 kotlin {
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "dev.isaacudy.udytils.samples.common"
         minSdk = libs.versions.android.minSdk.get().toInt()
         compileSdk {

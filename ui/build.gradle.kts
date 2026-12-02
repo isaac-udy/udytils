@@ -22,7 +22,7 @@ kotlin {
     }
 
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "$group.ui"
         minSdk = libs.versions.android.minSdk.get().toInt()
         compileSdk {

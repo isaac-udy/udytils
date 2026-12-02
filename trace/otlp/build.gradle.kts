@@ -15,7 +15,7 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "dev.isaacudy.udytils.trace.otlp"
         minSdk = libs.versions.android.minSdk.get().toInt()
         compileSdk {

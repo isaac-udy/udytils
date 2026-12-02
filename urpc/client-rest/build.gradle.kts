@@ -14,7 +14,7 @@ plugins {
 kotlin {
     jvm()
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "$group.urpc.client.rest"
         minSdk = libs.versions.android.minSdk.get().toInt()
         compileSdk {

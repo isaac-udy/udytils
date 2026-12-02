@@ -20,7 +20,7 @@ kotlin {
     }
 
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "$group.viewmodel"
         minSdk = libs.versions.android.minSdk.get().toInt()
         compileSdk {

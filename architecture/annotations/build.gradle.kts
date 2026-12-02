@@ -18,7 +18,7 @@ kotlin {
     }
 
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "$group.architecture.annotations"
         minSdk = libs.versions.android.minSdk.get().toInt()
         compileSdk {
