@@ -15,7 +15,7 @@ android-compileSdkMinor = "1"
 android-targetSdk = "37"
 
 maven-publish = "0.34.0"
-compose = "1.12.2"
+compose = "1.13.0"
 
 kotlinx-coroutines = "1.10.2"
 kotlinx-serialization = "1.11.0"
