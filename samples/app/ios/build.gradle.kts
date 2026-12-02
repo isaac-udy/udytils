@@ -13,7 +13,6 @@ kotlin {
 
     compilerOptions {
         freeCompilerArgs.addAll(
-            "-Xcontext-parameters",
             "-Xexpect-actual-classes",
             "-opt-in=kotlin.time.ExperimentalTime",
             "-opt-in=kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi"

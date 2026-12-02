@@ -19,7 +19,6 @@ kotlin {
     compilerOptions {
         // Match :ui, whose output these preview features mark pre-release.
         freeCompilerArgs.addAll(
-            "-Xcontext-parameters",
             "-Xexpect-actual-classes",
         )
     }
