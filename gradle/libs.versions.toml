@@ -43,17 +43,16 @@ junit4 = "4.13.2"
 paparazzi = "2.0.0-alpha05"
 composablePreviewScanner = "0.9.0"
 
-# Ktor is NOT binary-compatible across minor versions, and these modules are consumed via
-# Gradle composite build (includeBuild): the urpc bytecode is compiled here but runs against
-# the *consumer's* resolved Ktor (highest-wins across the composite). If that's newer than what
-# we compile against, the urpc server/client hot path (WebSocket send, Frame, headers) hits
-# NoSuchMethodError at runtime. Keep this aligned with the primary consumer (Reglyph = 3.4.1).
-ktor = "3.4.1"
+# Ktor is not binary-compatible across minor versions. A consumer that includes this build as a
+# composite build runs the urpc bytecode against the consumer's resolved Ktor (highest version
+# wins). When the consumer resolves a newer minor than this pin, the urpc WebSocket path throws
+# NoSuchMethodError at runtime, so this pin must equal the Ktor version of every consumer.
+ktor = "3.6.2"
 
-# Keep aligned with the primary consumer (Reglyph). Koin is consumed via composite build
-# and is NOT binary-stable across minors: 4.2.x changed Koin.createScope's signature, so
-# urpc-koin compiled against 4.0.4 hit NoSuchMethodError against a 4.2.1 runtime.
-koin = "4.2.1"
+# Koin is not binary-compatible across minor versions: 4.2 changed Koin.createScope's signature,
+# so urpc-koin compiled against 4.0.4 threw NoSuchMethodError on a 4.2.1 runtime. This pin must
+# equal the Koin version of every consumer that includes this build as a composite build.
+koin = "4.2.2"
 
 # Postgres database-management toolkit. Bumped ahead of the primary consumer
 # (Reglyph) during the Kotlin 2.4 / Exposed 1.x upgrade. Exposed 1.0 relocated its
