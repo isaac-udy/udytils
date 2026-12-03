@@ -301,7 +301,7 @@ class MutationPluginTest {
             "-d", out.absolutePath,
             "-classpath", System.getProperty("java.class.path"),
             "-no-stdlib",
-            "-jvm-target", "11",
+            "-jvm-target", "17",
             "-Xplugin=" + System.getProperty("mutation.plugin.classpath").split(File.pathSeparator).filter { File(it).exists() }.joinToString(","),
             "-P", "plugin:$PLUGIN_ID:manifestDir=${manifests.absolutePath}",
         ) + operators.flatMap { listOf("-P", "plugin:$PLUGIN_ID:operator=$it") }

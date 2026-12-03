@@ -16,18 +16,22 @@ plugins {
 // :samples:app:android and depends on this library's Android variant.
 kotlin {
     @Suppress("UnstableApiUsage")
-    androidLibrary {
+    android {
         namespace = "dev.isaacudy.udytils.samples.common"
-        minSdk = 23
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
+            jvmTarget.set(JvmTarget.JVM_17)
         }
     }
     jvm("desktop") {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
+            jvmTarget.set(JvmTarget.JVM_17)
         }
     }
     iosArm64()
@@ -36,7 +40,6 @@ kotlin {
     compilerOptions {
         // Apply options globally
         freeCompilerArgs.addAll(
-            "-Xcontext-parameters",
             "-Xexpect-actual-classes",
             "-opt-in=kotlin.time.ExperimentalTime",
             "-opt-in=kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi",
