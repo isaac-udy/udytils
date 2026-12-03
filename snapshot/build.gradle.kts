@@ -60,9 +60,9 @@ dependencies {
     // and the consumer necessarily has it (they are snapshotting Compose UI). Declaring it `api`
     // would pin their host-test classpath to whatever Compose this module was built against,
     // which can silently differ from the Compose their app actually ships.
-    compileOnly(compose.runtime)
-    compileOnly(compose.ui)
-    compileOnly(compose.foundation)
+    compileOnly(libs.compose.runtime)
+    compileOnly(libs.compose.ui)
+    compileOnly(libs.compose.foundation)
 
     // The handler's own tests need the real Paparazzi types (Snapshot/SnapshotHandler); they never
     // render, so no layoutlib and no Paparazzi Gradle plugin is required here.
@@ -71,7 +71,7 @@ dependencies {
     // The Compose compiler plugin runs over every Kotlin compilation in the module, including the
     // unit tests, and refuses to compile without the runtime on the class path. The `compileOnly`
     // declaration above doesn't reach the test compilation, so restate it here.
-    testImplementation(compose.runtime)
+    testImplementation(libs.compose.runtime)
 }
 
 mavenPublishing {
