@@ -93,12 +93,12 @@ class TracePluginTest {
         assertEquals(listOf("sample.double", "sample.Counter.<init>", "sample.Child.<init>", "sample.makeChild"), sink.spans.map { it.site.name })
 
         sink.clear()
-        runCatching { compiled.call("fail") }
+        val _ = runCatching { compiled.call("fail") }
         assertIs<Outcome.Threw>(sink.spans.single { it.site.name == "sample.Counter.<init>" }.outcome)
         assertEquals(1, compiled.sites.count { it.kind == "constructor" && it.name == "sample.Counter.<init>" })
 
         sink.clear()
-        runCatching { compiled.call("faulty") }
+        val _ = runCatching { compiled.call("faulty") }
         assertIs<Outcome.Threw>(sink.spans.single { it.site.name == "sample.Faulty.<init>" }.outcome)
         assertNull(Trace.currentSpan)
     }

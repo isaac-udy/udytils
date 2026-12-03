@@ -37,7 +37,7 @@ class SampleTraceTest {
 
     @Test
     fun aThrownErrorIsRecorded() {
-        runCatching { failing() }
+        val _ = runCatching { failing() }
         assertIs<Outcome.Threw>(sink.spans.single().outcome)
     }
 }

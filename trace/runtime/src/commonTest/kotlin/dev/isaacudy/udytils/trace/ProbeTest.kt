@@ -75,8 +75,8 @@ class ProbeTest {
     fun outcomesDistinguishReturnErrorAndCancellation() {
         val sink = sink()
         traced(TraceSite(7, 7, "returns")) {}
-        runCatching { traced(TraceSite(8, 8, "throws")) { error("boom") } }
-        runCatching { traced(TraceSite(9, 9, "cancels")) { throw CancellationException("replaced") } }
+        val _ = runCatching { traced(TraceSite(8, 8, "throws")) { error("boom") } }
+        val _ = runCatching { traced(TraceSite(9, 9, "cancels")) { throw CancellationException("replaced") } }
         val outcomes = sink.spans.associate { it.site.name to it.outcome }
         assertEquals(Outcome.Returned, outcomes["returns"])
         assertIs<Outcome.Threw>(outcomes["throws"])
