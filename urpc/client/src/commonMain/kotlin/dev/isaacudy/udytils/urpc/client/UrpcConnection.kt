@@ -583,7 +583,7 @@ internal class UrpcConnection(
     /** Runs [tokenRefresher], or waits for the run already in progress. A failed refresh is ignored: the re-open's 401 fails the call. */
     private suspend fun sharedRefresh() {
         val running = refreshMutex.withLock {
-            refresh?.takeIf { it.isActive } ?: scope.async { runCatching { tokenRefresher() }; Unit }.also { refresh = it }
+            refresh?.takeIf { it.isActive } ?: scope.async { val _ = runCatching { tokenRefresher() } }.also { refresh = it }
         }
         running.await()
     }

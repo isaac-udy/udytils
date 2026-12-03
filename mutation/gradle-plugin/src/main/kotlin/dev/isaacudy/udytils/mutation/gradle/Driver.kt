@@ -111,7 +111,7 @@ internal class Driver(
     }
 
     override fun close() {
-        runCatching {
+        val _ = runCatching {
             input.write("exit")
             input.newLine()
             input.flush()

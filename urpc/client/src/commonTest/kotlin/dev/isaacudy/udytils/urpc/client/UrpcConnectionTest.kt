@@ -696,7 +696,7 @@ class UrpcConnectionTest {
         advanceUntilIdle()
 
         val c1 = transport.connections.receive()
-        c1.outgoing.drainOpens().single()
+        val _ = c1.outgoing.drainOpens().single()
 
         // "Log out": close the gate, then drop the connection. The reconnect path runs
         // buildMetadata which now hangs. If buildMetadata were under the mutex, cancelling
@@ -731,7 +731,7 @@ class UrpcConnectionTest {
         advanceUntilIdle()
 
         val c1 = transport.connections.receive()
-        c1.outgoing.drainOpens().single()
+        val _ = c1.outgoing.drainOpens().single()
 
         // Make the interceptor slow, then drop — the reconnect will hang in buildMetadata.
         slowInterceptor = true
@@ -938,7 +938,7 @@ class UrpcConnectionTest {
         advanceUntilIdle()
 
         val c1 = transport.connections.receive()
-        c1.outgoing.drainOpens().single()
+        val _ = c1.outgoing.drainOpens().single()
 
         // Close then reopen the gate.
         gate.value = false

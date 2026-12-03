@@ -42,6 +42,6 @@ class MigratedTemplateTest {
         val session = DriverManager.getConnection(database.config.jdbcUrl, database.config.username, database.config.password)
         database.close()
         assertFailsWith<Exception> { database.config.countRows("widgets") }
-        runCatching { session.close() }
+        val _ = runCatching { session.close() }
     }
 }

@@ -122,7 +122,7 @@ class RestUrpcClientFactory internal constructor(
             logger.debug("urpc call '${descriptor.name}' returned 401; refreshing and retrying once")
             // Swallowed like the native client does: a refresher that fails still gets the retry,
             // so the error the caller sees is the API's second 401, not the refresher's problem.
-            runCatching { refresher() }
+            val _ = runCatching { refresher() }
             // Re-run the chain so the retry picks up whatever the refresher produced.
             val retried = execute(route, encoded, headers(descriptor.name, configured))
             return decode(descriptor, route, retried)

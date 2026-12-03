@@ -17,7 +17,7 @@ internal fun tempDirectory(prefix: String): Path = Files.createTempDirectory(pre
 
 @OptIn(kotlin.io.path.ExperimentalPathApi::class)
 internal fun Path.deleteRecursivelyQuietly() {
-    runCatching { deleteRecursively() }
+    val _ = runCatching { deleteRecursively() }
 }
 
 /** Plain JDBC, deliberately: assertions shouldn't depend on the Exposed API under test. */
