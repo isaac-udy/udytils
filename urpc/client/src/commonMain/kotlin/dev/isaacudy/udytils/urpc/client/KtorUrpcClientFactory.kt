@@ -79,7 +79,7 @@ internal class KtorUrpcClientFactory(
         val caller = LaunchContext.forLaunch(currentCoroutineContext())
         val result = executeUnary(descriptor, request, unaryMetadata(descriptor.name, caller))
         if (result.status == HttpStatusCode.Unauthorized) {
-            runCatching { tokenRefresher() }
+            val _ = runCatching { tokenRefresher() }
             // Re-run the interceptor chain so the retry picks up any refreshed token.
             return parseUnaryResponse(descriptor, executeUnary(descriptor, request, unaryMetadata(descriptor.name, caller)))
         }

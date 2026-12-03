@@ -130,7 +130,7 @@ class PgNotificationBus(
      */
     override fun close() {
         scope.cancel()
-        runCatching { connection?.close() }
+        val _ = runCatching { connection?.close() }
     }
 
     private suspend fun runConnection() {

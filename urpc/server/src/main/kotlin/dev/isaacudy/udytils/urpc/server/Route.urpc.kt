@@ -167,7 +167,7 @@ private fun registerUrpcRoutes(
                                     // upgraded WS, a generated-binding error, …) must end only THIS
                                     // call — never cancel siblings or tear down the shared socket.
                                     logger.error("urpc server: handler failed for call ${urpcFrame.callId} (${urpcFrame.wireName})", t)
-                                    runCatching {
+                                    val _ = runCatching {
                                         send(UrpcFrame.Error(urpcFrame.callId, ServiceError.from(t), errorMapper.mapStatus(t).value))
                                     }
                                 } finally {
@@ -187,7 +187,7 @@ private fun registerUrpcRoutes(
                             // Don't silently drop a request item on overflow — fail this one call
                             // loudly so the client learns its request stream was truncated.
                             if (mux.requests.trySend(urpcFrame.payload).isFailure) {
-                                runCatching {
+                                val _ = runCatching {
                                     send(
                                         UrpcFrame.Error(
                                             urpcFrame.callId,

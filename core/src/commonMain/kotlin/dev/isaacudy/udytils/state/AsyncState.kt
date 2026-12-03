@@ -245,7 +245,7 @@ inline fun <T, R> AsyncState<List<T>>.mapEach(block: (T) -> R): AsyncState<List<
  * Identical to [asUnit].
  */
 fun AsyncState<*>.toUnit(): AsyncState<Unit> {
-    return map { Unit }
+    return map { }
 }
 
 /** True when this state is [AsyncState.Idle]; a Kotlin contract smart-casts the receiver. */
@@ -442,5 +442,5 @@ fun <T, R> Flow<AsyncState<T>>.flatMapSuccess(block: suspend (T) -> Flow<R>): Fl
  * Identical to [toUnit].
  */
 fun AsyncState<*>.asUnit(): AsyncState<Unit> {
-    return map { Unit }
+    return map { }
 }

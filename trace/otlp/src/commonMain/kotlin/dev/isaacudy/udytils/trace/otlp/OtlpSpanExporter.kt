@@ -84,7 +84,7 @@ class OtlpSpanExporter(
     suspend fun flush() {
         val spans = generateSequence { queue.tryReceive().getOrNull() }.map { otlpSpan(it.span, it.endNanos, it.record) }.toList()
         if (spans.isEmpty()) return
-        runCatching {
+        val _ = runCatching {
             client.post(endpoint) {
                 contentType(ContentType.Application.Json)
                 setBody(request(spans).toString())
