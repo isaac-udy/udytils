@@ -60,8 +60,8 @@ measurement calls.
   | `Construction` | One run of a class's property initializers and `init` blocks |
   | `Visit` | One visit of a lifecycle that no function call covers, such as a screen, from `Trace.startVisit` to `Trace.endVisit` |
 
-- **Propagation.** The current span is a thread-local on JVM and Android and a global on
-  single-threaded targets. Suspend functions hand the current span to their callees across
+- **Propagation.** The current span is a thread-local on JVM, Android and iOS, and a global on
+  wasmJs and js, which run one thread. Suspend functions hand the current span to their callees across
   suspension points. The plugin adds the current span as a `TraceContext` element to the context
   of `launch`, `async`, `withContext` and `flowOn`. A `Flow` that an instrumented function returns
   runs its upstream under the collection's span.
@@ -87,7 +87,7 @@ module's build directory, such as KSP output, are not instrumented.
 
 The plugin does not propagate the span through a user-declared `inline suspend` function or
 through uninstrumented library code that resumes after a suspension. In both cases the callee's
-spans start without a parent; the runtime never assigns a wrong parent.
+spans start without a parent.
 
 ## Gradle setup
 
@@ -117,7 +117,7 @@ A module that declares rules with `onCalled` or `onConstructed` also applies the
 compiler plugin replaces those calls with selectors for the referenced declaration. Without the
 plugin, `onCalled` and `onConstructed` throw at run time.
 
-The plugin orders itself after the Compose compiler plugin and after the
+The plugin orders itself before the Compose compiler plugin and after the
 `dev.isaacudy.udytils.mutation` plugin, so the probes wrap the mutated bodies in a mutation build.
 
 ### Selecting by architecture Construct
@@ -181,6 +181,7 @@ sealed interface AnalyticsEvent {
     data object GreetClicked : AnalyticsEvent
     data object GreetingSent : AnalyticsEvent
     data object GreetingFailed : AnalyticsEvent
+    data class Greeted(val name: String, val greetingId: String?) : AnalyticsEvent
 }
 
 sealed interface Metric {
@@ -189,7 +190,7 @@ sealed interface Metric {
     data object HomeLoaded : Metric
 }
 
-val analytics = analyticsRules<AnalyticsEvent> {
+val appAnalyticsRules = analyticsRules<AnalyticsEvent> {
     context { mapOf("session" to sessionId) }
     onScreen(HomeDestination::class).event(Trigger.Start) { AnalyticsEvent.HomeViewed }
     onCalled(HomeViewModel::onGreetClicked).event(Trigger.Start) { AnalyticsEvent.GreetClicked }
@@ -202,7 +203,7 @@ val analytics = analyticsRules<AnalyticsEvent> {
     }
 }
 
-val metrics = metricRules<Metric> {
+val appMetricRules = metricRules<Metric> {
     onCalled(Greet::invoke).timing { Metric.GreetDuration(succeeded = span.outcome == Outcome.Returned) }
     onCalled(FlowOfGreetings::invoke).firstValue { Metric.GreetingsLoad }
     onConstructed(HomeViewModel::class).scoped { it.viewModelScope }.timing { viewModel ->
@@ -227,7 +228,7 @@ val metrics = metricRules<Metric> {
 function or a bound reference. `onCalled` supports functions with up to four parameters.
 
 `onCalled` matches by the declaration that the reference names, so the selector matches every
-implementation, including test fakes. `construct(id)` matches by implementation site, so a fake
+implementation that the compiler plugin instruments. `construct(id)` matches by implementation site, so a fake
 outside the classified production code is never selected.
 
 `onConstructed` skips subclasses: a subclass's construction runs the superclass's initializers
@@ -251,14 +252,15 @@ the scope is a `CallScope` that also contains the call's `args` (`Args0` to `Arg
 call returned, its `result`:
 
 ```kotlin
+// Greet: fun interface Greet { suspend fun invoke(name: String): Greeting }
 onCalled(Greet::invoke).event {
     val (name) = args
-    AnalyticsEvent.Greeted(name, result)
+    AnalyticsEvent.Greeted(name, greetingId = result?.id)
 }
 ```
 
 The runtime captures arguments and results only for the sites that an `onCalled` rule selects.
-Rules read them; no exporter sends them. The span clears the captured values after the span's
+Rules read the arguments and the result; no exporter sends either. The span clears the captured values after the span's
 sinks run. An exception thrown in a rule body records no value and is not logged.
 
 ### Registering the rules
@@ -272,8 +274,8 @@ does not block the traced thread. An exception thrown by your sink drops that on
 class Telemetry(analytics: AnalyticsSink<AnalyticsEvent>, metrics: MetricsSink<Metric>) : AutoCloseable {
     private val delivery = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val registrations = listOf(
-        Trace.addSink(analyticsRules.sink(TraceSiteTable, analytics, delivery)),
-        Trace.addSink(metricRules.sink(TraceSiteTable, metrics, delivery)),
+        Trace.addSink(appAnalyticsRules.sink(TraceSiteTable, analytics, delivery)),
+        Trace.addSink(appMetricRules.sink(TraceSiteTable, metrics, delivery)),
     )
 
     override fun close() {
@@ -300,6 +302,7 @@ class VendorAnalyticsSink(private val client: VendorClient) : AnalyticsSink<Anal
             AnalyticsEvent.GreetClicked -> "greet_clicked"
             AnalyticsEvent.GreetingSent -> "greeting_sent"
             AnalyticsEvent.GreetingFailed -> "greeting_failed"
+            is AnalyticsEvent.Greeted -> "greeted"
         }
         client.track(name, context)
     }
@@ -320,9 +323,9 @@ class VendorMetricsSink(private val client: VendorClient) : MetricsSink<Metric> 
 ### Events with no function call
 
 `Trace.startVisit(name, receiver)` opens a `Visit` span that starts a new trace, and
-`Trace.endVisit(span)` ends it. `startVisit` returns null when no sink selects visits named
+`Trace.endVisit(span)` ends the visit span. `startVisit` returns null when no sink selects visits named
 `name`. Rules select the visit with `visit(name)`. `TraceNavigationPlugin` uses these two calls
-for Enro destinations; register it with
+for Enro destinations; register the plugin with
 `createNavigationModule { plugin(TraceNavigationPlugin()) }`.
 
 ### Testing rules
@@ -334,7 +337,7 @@ registration afterwards:
 ```kotlin
 private val analytics = InMemoryAnalyticsSink<AnalyticsEvent>()
 private val registration = Trace.addSink(
-    analyticsRules.sink(SiteTable { emptyList() }, analytics, CoroutineScope(Dispatchers.Unconfined)),
+    appAnalyticsRules.sink(SiteTable { emptyList() }, analytics, CoroutineScope(Dispatchers.Unconfined)),
 )
 
 @AfterTest
@@ -342,7 +345,7 @@ fun removeSink() = registration.close()
 ```
 
 `Dispatchers.Unconfined` delivers each value before the call that ended the span returns, so
-the test reads `analytics.events.value` directly. Funnels are not computed by this library: a test
+the test reads `analytics.events.value` directly. The library computes no funnels: a test
 asserts the sequence of events, and the analytics vendor computes funnels from the events.
 
 The code under test needs the compiler plugin; a test source set compiled without probes
@@ -350,7 +353,7 @@ records no spans.
 
 ## Writing a span sink
 
-Implement `SpanSink` to receive spans directly, for example to export them to a tracing backend
+Implement `SpanSink` to receive spans directly, for example to export spans to a tracing backend
 that OTLP does not reach:
 
 ```kotlin
@@ -375,12 +378,14 @@ val registration = Trace.addSink(LoggingSpanSink(scope))
 - `flagsFor` returns the `SiteFlags` the sink requires for a site: `RECORD` records spans,
   `ARGS` captures argument values, and `ROOT` makes each call of the site start a new trace,
   unless the call runs under a remote parent (see [Propagation between processes](#propagation-between-processes)).
-  The runtime calls `flagsFor` when a site registers and when a sink is added or removed, and
-  stores the combined flags on the site. The result depends only on the site.
+  The runtime stores the combined flags of all sinks on each site when the site registers and
+  when a sink is added or removed. The runtime also calls `flagsFor` on the traced thread for
+  each recorded span, to choose the sinks that receive the span. `flagsFor` must be cheap and
+  must return the same value for the same site.
 - `onStart` and `onEnd` run synchronously in the traced code, on the thread that starts or ends
   the span. Queue the span and return.
 - A span exposes its site, kind, IDs, parent, `links`, `outcome`, `durationNanos` and
-  `attributes`. The call's receiver, arguments and result are `internal`; only rules read them.
+  `attributes`. The call's receiver, arguments and result are `internal`; only rules read those values.
 - `Trace.currentSpan` returns the span of the instrumented call running on the current thread,
   and `Trace.spanOf(coroutineContext)` returns the span for uninstrumented suspend code.
 
@@ -478,7 +483,7 @@ wrap the handler in `withContext(remoteParent(header) ?: EmptyCoroutineContext)`
 
 ## Performance and limitations
 
-Measured on one instrumented feature module, JVM, time added per call:
+Time added per call on the JVM, measured by the sample's `BenchmarkTest`:
 
 | Call | No sink selects the site | A sink selects the site |
 |---|---|---|
@@ -488,19 +493,21 @@ Measured on one instrumented feature module, JVM, time added per call:
 | Flow emission | +13 ns | +104 ns |
 
 - Each suspend call in instrumented code runs the propagation probes whether or not a sink
-  selects the site: about +100 ns on the JVM, +200 ns on wasm, +300 ns on iOS (release) and
-  +400 ns on JS. Annotate a hot function `@NotTraced` to remove its probes.
+  selects the site. The measured cost was between about 100 and 400 ns per suspend call,
+  depending on the platform; the JVM was the fastest and JS the slowest. Annotate a hot function
+  `@NotTraced` to remove its probes.
 - The probes increased the module's JVM jar by 14% (client) and 29% (server), the wasm bundle by
   0.4% and the JS bundle by 0.8%. Set `trace { instrument.set(false) }` to compile a module
-  without probes. The IR transform takes 0.5 to 1.7 ms per file.
+  without probes.
 - A rule that the compiler plugin cannot resolve, such as `onCalled` in a module without the
   plugin, throws when the rule is built.
 - An open `Visit` or `Collect` span is lost when the process dies before the span ends. The
   exporter's start record keeps the span's ID and children in the collector, but not the span's
   duration or outcome.
-- Every class in an instrumented package records a `Construction` span when a sink selects it.
-- Not built yet: excluding sensitive arguments from capture, sampling, and logging of exceptions
-  thrown in rule bodies.
+- Every class in an instrumented package has a construction site, which a `construct(id)`
+  selector also selects.
+- The runtime cannot exclude sensitive arguments from capture, and the exporter does not sample.
+  The runtime discards an exception thrown in a rule body without logging the exception.
 - `Outcome.Cancelled` covers coroutine cancellation, `withTimeout`, and a collection that stops
   early (`first()`, `take(n)`). kotlinx.coroutines reports all three with a
   `CancellationException`, so the runtime cannot distinguish them.
