@@ -22,6 +22,7 @@ The complete catalog, one row per Construct or Rule. IDs are based on the object
 | `WebModules.standaloneModules` | The web family must not depend on any other udytils family, and its two modules must not depend on each other | [tested](../src/main/kotlin/dev/isaacudy/udytils/rules/web/WebModules.kt) |
 | `ArchitectureModules.standaloneFamily` | The architecture family must not depend on any other udytils family | [tested](../src/main/kotlin/dev/isaacudy/udytils/rules/architecture/ArchitectureModules.kt) |
 | `AtlasModules.standaloneFamily` | The atlas family must not depend on any other udytils family | [tested](../src/main/kotlin/dev/isaacudy/udytils/rules/atlas/AtlasModules.kt) |
+| `BuildReportModules.standaloneFamily` | The build-report family must not depend on any other udytils family | [tested](../src/main/kotlin/dev/isaacudy/udytils/rules/buildreport/BuildReportModules.kt) |
 
 ## Enforcement status
 

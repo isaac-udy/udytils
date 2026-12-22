@@ -25,6 +25,7 @@ versions — pin your versions and read the release notes.
 | [atlas](atlas/README.md) | `atlas-core` + Gradle plugin `dev.isaacudy.udytils.atlas` | JVM | UI atlas generator: scans Enro navigation destinations and Paparazzi goldens, produces an interactive HTML atlas and machine-readable manifest |
 | [mutation](mutation/README.md) | `mutation-runtime`, `mutation-compiler-plugin`, `mutation-junit-driver` + Gradle plugin `dev.isaacudy.udytils.mutation` | KMP runtime; JVM tooling | Mutation testing: compiles mutants in once behind a runtime switch, runs each mutant against the JVM or Android host tests that execute it |
 | [trace](trace/README.md) | `trace-runtime`, `trace-compiler-plugin`, `trace-otlp`, `trace-enro` + Gradle plugins `dev.isaacudy.udytils.trace`, `dev.isaacudy.udytils.trace-site-table`, `dev.isaacudy.udytils.trace-viewer` | KMP runtime; JVM tooling | Compile-time tracing (beta): a compiler plugin adds span probes to every function, sinks select spans at run time and turn them into typed analytics events, timings or OTLP traces |
+| [build-report](build-report/README.md) | `build-report-core` + Gradle plugin `dev.isaacudy.udytils.build-report` | JVM | Reports the failures of a Gradle build: compile errors, failed tests, architecture violations and snapshot differences as one Markdown summary, one HTML file and a console digest, with GitHub Actions step summaries and annotations |
 
 ## Installation
 
@@ -52,7 +53,7 @@ pluginManagement {
 
 > The `postgres-*` and `architecture-*` artifacts ship from **v1.3.0**; earlier releases
 > contain only `core`, `ui`, and the `urpc-*` artifacts. The `snapshot`,
-> `urpc-client-rest` and `trace-*` artifacts have not been released yet — they ship in the next version.
+> `urpc-client-rest`, `trace-*` and `build-report-*` artifacts have not been released yet — they ship in the next version.
 
 ## Samples
 

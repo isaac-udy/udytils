@@ -113,7 +113,8 @@ class DirectorySnapshotHandler(
     private fun guardAgainstBlankRender(golden: File, image: BufferedImage) {
         if (!failOnUniformRender) return
         val color = image.uniformColorOrNull() ?: return
-        val (_, actualFile) = writeFailureArtifacts(golden, actual = image, delta = null)
+        val (_, actualFile, recordFile) =
+            writeFailureArtifacts(golden, reason = "Blank render: the frame is a single colour", actual = image)
         val message = buildString {
             appendLine(
                 "Blank render: the frame is a single uniform colour (0x%08X) across the whole ".format(color) +
@@ -127,6 +128,7 @@ class DirectorySnapshotHandler(
             )
             append("  golden path:   ${golden.absolutePath}")
             if (actualFile != null) append("\n  actual render: ${actualFile.absolutePath}")
+            if (recordFile != null) append("\n  failure record: ${recordFile.absolutePath}")
         }
         println(message)
         throw AssertionError(message)
@@ -150,10 +152,11 @@ class DirectorySnapshotHandler(
     private fun verify(golden: File, image: BufferedImage) {
         val expectedPath = golden.absolutePath
         if (!golden.exists()) {
-            writeFailureArtifacts(golden, actual = image, delta = null)
+            val recordFile = writeFailureArtifacts(golden, reason = "Missing golden image", actual = image).record
             throw AssertionError(
                 "Missing golden image: no snapshot recorded at $expectedPath\n" +
-                    "Record it with the module's recordPaparazzi task and --no-configuration-cache.",
+                    "Record it with the module's recordPaparazzi task and --no-configuration-cache." +
+                    recordFile?.let { "\n  failure record: ${it.absolutePath}" }.orEmpty(),
             )
         }
 
@@ -180,7 +183,14 @@ class DirectorySnapshotHandler(
         }
 
         if (error != null) {
-            val (deltaFile, actualFile) = writeFailureArtifacts(golden, actual = image, delta = deltaImage)
+            val (deltaFile, actualFile, recordFile) = writeFailureArtifacts(
+                golden = golden,
+                reason = if (percentDifference > maxPercentDifference) "Images differ" else error,
+                actual = image,
+                delta = deltaImage,
+                percentDifference = percentDifference,
+                expected = goldenImage,
+            )
             val message = buildString {
                 append(error)
                 append(" ($differentPixels differing pixel(s))\n")
@@ -190,26 +200,61 @@ class DirectorySnapshotHandler(
                     append("  actual render:   ${actualFile.absolutePath}\n")
                     append("  accept with:     mv ${actualFile.absolutePath} $expectedPath")
                 }
+                if (recordFile != null) append("\n  failure record: ${recordFile.absolutePath}")
             }
             println(message)
             throw AssertionError(message)
         }
     }
 
-    /** Writes the actual render (and delta, when available) to the failures directory. */
+    private data class FailureArtifacts(val delta: File?, val actual: File?, val record: File?)
+
+    /**
+     * Writes the actual render, the delta when there is one, and a JSON record of the failure to the
+     * failures directory. The udytils build report finds the record through the path in the test's message.
+     */
     private fun writeFailureArtifacts(
         golden: File,
+        reason: String,
         actual: BufferedImage,
-        delta: BufferedImage?,
-    ): Pair<File?, File?> {
-        val dir = failuresDir ?: return null to null
+        delta: BufferedImage? = null,
+        percentDifference: Double? = null,
+        expected: BufferedImage? = null,
+    ): FailureArtifacts {
+        val dir = failuresDir ?: return FailureArtifacts(null, null, null)
+        val goldenPath = golden.toRelativeString(imagesDir).replace(File.separatorChar, '/').removeSuffix(".png")
         // Flatten the nested golden path so failure files stay in one directory but remain traceable.
-        val flatName = golden.toRelativeString(imagesDir).replace(File.separatorChar, '_').removeSuffix(".png")
+        val flatName = goldenPath.replace('/', '_')
         val deltaFile = delta?.let {
             File(dir, "delta-$flatName.png").also { f -> ImageIO.write(it, "PNG", f) }
         }
         val actualFile = File(dir, "$flatName.png").also { f -> ImageIO.write(actual, "PNG", f) }
-        return deltaFile to actualFile
+        val fields = listOf(
+            "golden" to goldenPath.toJson(),
+            "reason" to reason.toJson(),
+            "percentDifference" to percentDifference?.toString(),
+            "delta" to deltaFile?.absolutePath?.toJson(),
+            "actual" to actualFile.absolutePath.toJson(),
+            "expectedWidth" to expected?.width?.toString(),
+            "actualWidth" to actual.width.toString(),
+        )
+        val recordFile = File(dir, "$flatName.json")
+        recordFile.writeText(
+            fields.filter { it.second != null }.joinToString(",\n", "{\n", "\n}\n") { (name, value) -> "  \"$name\": $value" },
+        )
+        return FailureArtifacts(deltaFile, actualFile, recordFile)
+    }
+
+    private fun String.toJson(): String = buildString {
+        append('"')
+        for (char in this@toJson) {
+            when {
+                char == '"' || char == '\\' -> append('\\').append(char)
+                char < ' ' -> append("\\u%04x".format(char.code))
+                else -> append(char)
+            }
+        }
+        append('"')
     }
 
     private data class Comparison(

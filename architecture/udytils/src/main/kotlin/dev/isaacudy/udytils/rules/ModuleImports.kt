@@ -17,6 +17,7 @@ internal object Packages {
     const val POSTGRES = "dev.isaacudy.udytils.postgres."
     const val ARCHITECTURE = "dev.isaacudy.udytils.architecture."
     const val ATLAS = "dev.isaacudy.udytils.atlas."
+    const val BUILD_REPORT = "dev.isaacudy.udytils.buildreport."
     const val HTMX = "dev.isaacudy.udytils.htmx."
     const val HTML_SNAPSHOT = "dev.isaacudy.udytils.htmlsnapshot."
 

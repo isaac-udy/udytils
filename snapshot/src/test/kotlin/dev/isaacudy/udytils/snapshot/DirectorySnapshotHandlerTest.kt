@@ -98,6 +98,12 @@ class DirectorySnapshotHandlerTest {
 
         assertTrue(failure is AssertionError)
         assertTrue(failure?.message.orEmpty().contains("tolerance 30.0000%"))
+        val record = failureRecord(failure)
+        assertTrue(record, record.contains("\"golden\": \"example/Preview\""))
+        assertTrue(record, record.contains("\"reason\": \"Images differ\""))
+        assertTrue(record, record.contains("\"percentDifference\": 33."))
+        assertTrue(record, record.contains("\"delta\": \"${File(failures, "delta-example_Preview.png").absolutePath}\""))
+        assertTrue(record, record.contains("\"expectedWidth\": 1"))
     }
 
     @Test
@@ -108,7 +114,14 @@ class DirectorySnapshotHandlerTest {
 
         assertTrue(failure is AssertionError)
         assertTrue(failure?.message.orEmpty().contains("Missing golden image"))
+        val record = failureRecord(failure)
+        assertTrue(record, record.contains("\"reason\": \"Missing golden image\""))
+        assertFalse(record, record.contains("delta"))
     }
+
+    /** The JSON file that the build report reads, found through the path in the failure message. */
+    private fun failureRecord(failure: Throwable?): String =
+        File(failure?.message.orEmpty().substringAfter("failure record: ").lines().first()).readText()
 
     private fun render(image: BufferedImage, handler: DirectorySnapshotHandler = DirectorySnapshotHandler()) {
         handler
