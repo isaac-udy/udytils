@@ -16,50 +16,65 @@ private class MarkdownSummary(private val report: BuildReport, private val links
     private val out = StringBuilder()
 
     fun render(): String {
-        line("## ❌ ${report.headline}")
+        line("## ❌ ${inline(report.title)}")
         line()
         line("`${report.command.replace("`", "'")}`")
-        section("Build errors", report.buildFailures) { block(it.message) }
-        section("Compile errors", report.compileFailures) { failure ->
-            line("**`${failure.module}`** · ${failure.tasks.joinToString { "`$it`" }}")
-            line()
+        line()
+        line(report.counts.map { (type, count) -> plural(count, type.noun) }.joinToString("<br>"))
+        section(FailureType.BUILD, report.buildFailures) { block(it.message) }
+        section(FailureType.COMPILER, report.compileFailures) { failure ->
+            fields("Module" to code(failure.module), taskLabel(failure.tasks) to codes(failure.tasks))
             limited(failure.errors, "error") { error ->
                 val message = error.message.limitLines(MAX_LINES).lines().joinToString("<br>") { inline(it.trim()) }
                 line("- " + listOfNotNull(error.location?.let(::link), message).joinToString(" "))
             }
         }
-        section("Architecture rules", report.ruleFailures) { rule ->
+        section(FailureType.RULE, report.ruleFailures) { rule ->
             line("**`${rule.ruleId}`**<br>${inline(rule.title)}")
             line()
             limited(rule.violations, "violation") { violation ->
                 line("- " + listOfNotNull(violation.location?.let(::link), inline(violation.message.lineSequence().first())).joinToString(" "))
             }
         }
-        section("Failed tests", report.testFailures) { test ->
-            val location = test.location?.let { " · ${link(it)}" }.orEmpty()
-            val tasks = test.tasks.joinToString { "`$it`" }
-            line("**${inline(test.simpleClassName)}** › ${inline(test.testName)}$location<br>`${test.module}` · $tasks")
+        section(FailureType.TEST, report.testFailures) { test ->
+            line("**${inline(test.testName)}**")
+            line()
+            fields(
+                "Class" to code(test.simpleClassName),
+                "Module" to code(test.module),
+                taskLabel(test.tasks) to codes(test.tasks),
+                "File" to test.location?.let(::htmlLink),
+            )
             block(test.message)
         }
-        if (report.snapshotFailures.isNotEmpty()) {
-            heading("Snapshots")
-            line("The HTML report shows the images.")
+        section(FailureType.SNAPSHOT, report.snapshotFailures, introduction = "The HTML report shows the images.") { snapshot ->
+            line("**${inline(snapshot.shortName)}**")
             line()
-            limited(report.snapshotFailures, "snapshot", MAX_ENTRIES) { snapshot ->
-                val preview = snapshot.preview?.let { " · ${link(it)}" }.orEmpty()
-                line("- **${inline(snapshot.shortName)}** · ${inline(snapshot.summary)} · `${snapshot.module}`$preview")
-            }
+            fields(
+                "Result" to "<b>${snapshot.summary.html()}</b>",
+                "Module" to code(snapshot.module),
+                taskLabel(snapshot.tasks) to codes(snapshot.tasks),
+                "Preview" to snapshot.preview?.let(::htmlLink),
+            )
         }
-        section("Other failed tasks", report.taskFailures) { task ->
-            line("**`${task.task}`**")
+        section(FailureType.TASK, report.taskFailures) { task ->
+            fields("Module" to code(task.module), "Task" to code(task.name))
             block(task.message)
         }
         return out.toString().trimEnd() + "\n"
     }
 
-    private fun <T> section(title: String, entries: List<T>, entry: (T) -> Unit) {
+    /** A closed section. GitHub parses Markdown inside `<details>` only after a blank line. */
+    private fun <T> section(type: FailureType, entries: List<T>, introduction: String? = null, entry: (T) -> Unit) {
         if (entries.isEmpty()) return
-        heading(title)
+        line()
+        line("<details>")
+        line("<summary><b>${type.heading} [${report.counts[type]}]</b></summary>")
+        line()
+        if (introduction != null) {
+            line(introduction)
+            line()
+        }
         entries.take(MAX_ENTRIES).forEachIndexed { index, item ->
             if (index > 0) line()
             entry(item)
@@ -68,17 +83,31 @@ private class MarkdownSummary(private val report: BuildReport, private val links
             line()
             line("… and ${entries.size - MAX_ENTRIES} more in the HTML report.")
         }
+        line()
+        line("</details>")
     }
+
+    /** One row for each label and value. A table aligns the values. Markdown tables require a header row, so this is HTML. */
+    private fun fields(vararg fields: Pair<String, String?>) {
+        val rows = fields.filter { it.second != null }.joinToString("") { (label, value) -> "<tr><td>$label</td><td>$value</td></tr>" }
+        line("<table>$rows</table>")
+        line()
+    }
+
+    private fun code(text: String) = "<code>${text.html()}</code>"
+
+    private fun codes(texts: List<String>) = texts.joinToString("<br>", transform = ::code)
+
+    private fun htmlLink(location: SourceLocation): String {
+        val label = code(location.shortName())
+        return links?.url(location)?.let { "<a href=\"${it.html()}\">$label</a>" } ?: label
+    }
+
+    private fun String.html() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     private fun <T> limited(entries: List<T>, noun: String, limit: Int = MAX_ITEMS, entry: (T) -> Unit) {
         entries.take(limit).forEach(entry)
         if (entries.size > limit) line("- … ${plural(entries.size - limit, "more $noun")} in the HTML report")
-    }
-
-    private fun heading(title: String) {
-        line()
-        line("### $title")
-        line()
     }
 
     private fun block(text: String) {

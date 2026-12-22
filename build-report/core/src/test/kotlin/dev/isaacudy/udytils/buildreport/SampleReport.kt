@@ -14,6 +14,11 @@ fun main(arguments: Array<String>) {
     val project = SampleProject(output.resolve("project"))
     val nothing = BuildRecord(emptyList(), emptyList())
     write(output.resolve("report"), project.report(), project.build)
+    write(
+        output.resolve("report-snapshots"),
+        BuildReport("Snapshots failed", "./gradlew snapshotTest --continue", snapshotFailures = project.report().snapshotFailures),
+        nothing,
+    )
     write(output.resolve("report-build-script"), buildScriptFailure, nothing)
     write(output.resolve("report-many-failures"), manyFailures(), nothing)
 }
@@ -27,6 +32,7 @@ private fun write(directory: File, report: BuildReport, build: BuildRecord) {
 }
 
 private val buildScriptFailure = BuildReport(
+    title = "Build failed",
     command = "./gradlew unitTest --continue",
     buildFailures = listOf(
         BuildFailure(
@@ -39,6 +45,7 @@ private val buildScriptFailure = BuildReport(
 private fun manyFailures(): BuildReport {
     val screen = "feature/cart/client/src/commonMain/kotlin/feature/cart/client/ui/CartScreen.kt"
     return BuildReport(
+        title = "Unit tests failed",
         command = "./gradlew compileKotlinJvm unitTest --continue",
         compileFailures = listOf(
             CompileFailure(":feature:cart:client", listOf("compileKotlinJvm", "compileKotlinWasmJs"), (1..34).map { line ->
@@ -148,6 +155,7 @@ internal class SampleProject(root: File) {
 
     fun report(): BuildReport = createBuildReport(
         root = root,
+        title = "Build and Test failed",
         command = "./gradlew :app:client:desktop:compileKotlin verifyArchitecture unitTest adapterTest snapshotTest :app:server:smokeTestFatJar --continue",
         build = build,
     )

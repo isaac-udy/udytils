@@ -40,11 +40,16 @@ When `GITHUB_ACTIONS` is `true`, the plugin also:
   of unzipped artifacts must be unique in a workflow run. Jobs of one matrix have the same job name,
   so upload their HTML files in a zipped artifact with a unique name.
 
+The report's title is `BUILD_REPORT_TITLE` followed by "failed", or "Build failed" when the variable is
+not set. GitHub does not give a step its own name, so the step sets the variable.
+
 Upload the HTML file without a zip, so that a browser can open the file, and link to the file:
 
 ```yaml
-- name: Run tests
+- name: Build and Test
   run: ./gradlew test --continue
+  env:
+    BUILD_REPORT_TITLE: Build and Test
 - name: Upload the build report
   id: report
   if: failure()

@@ -1,6 +1,10 @@
 package dev.isaacudy.udytils.buildreport
 
 import kotlinx.html.FlowContent
+import kotlinx.html.FlowOrPhrasingContent
+import kotlinx.html.TBODY
+import kotlinx.html.ThScope
+import kotlinx.html.UL
 import kotlinx.html.a
 import kotlinx.html.article
 import kotlinx.html.body
@@ -9,7 +13,6 @@ import kotlinx.html.details
 import kotlinx.html.div
 import kotlinx.html.figure
 import kotlinx.html.h1
-import kotlinx.html.h2
 import kotlinx.html.h3
 import kotlinx.html.head
 import kotlinx.html.header
@@ -20,15 +23,19 @@ import kotlinx.html.lang
 import kotlinx.html.li
 import kotlinx.html.main
 import kotlinx.html.meta
-import kotlinx.html.nav
 import kotlinx.html.p
 import kotlinx.html.pre
-import kotlinx.html.section
+import kotlinx.html.script
 import kotlinx.html.span
 import kotlinx.html.stream.appendHTML
 import kotlinx.html.style
 import kotlinx.html.summary
+import kotlinx.html.table
+import kotlinx.html.tbody
+import kotlinx.html.td
+import kotlinx.html.th
 import kotlinx.html.title
+import kotlinx.html.tr
 import kotlinx.html.ul
 import kotlinx.html.unsafe
 import java.io.File
@@ -41,75 +48,59 @@ private class HtmlReport(private val report: BuildReport, private val links: Sou
     private val css = HtmlReport::class.java.getResource("report.css")!!.readText()
     private var embeddedBytes = 0L
 
-    private class Section(val id: String, val title: String, val count: Int, val content: FlowContent.() -> Unit)
-
-    private val sections = listOf(
-        Section("build", "Build errors", report.buildFailures.size) {
-            report.buildFailures.forEach { article { pre { +it.message } } }
-        },
-        Section("compile", "Compile errors", report.compileFailures.sumOf { it.errors.size }) {
-            report.compileFailures.forEach { failure ->
+    private fun FlowContent.entries(type: FailureType) {
+        when (type) {
+            FailureType.BUILD -> report.buildFailures.forEach { article { pre("failure") { +it.message } } }
+            FailureType.COMPILER -> report.compileFailures.forEach { failure ->
                 article {
-                    h3 { code { +failure.module } }
-                    p("where") { +failure.tasks.joinToString(" · ") }
+                    fields {
+                        field("Module") { code { +failure.module } }
+                        tasks(failure.tasks)
+                    }
                     ul("located") {
-                        failure.errors.forEach { error ->
-                            li {
-                                error.location?.let { location(it) }
-                                div("message") { withCode(error.message) }
-                            }
-                        }
+                        failure.errors.forEach { error -> located(error.location) { compilerMessage(error.message) } }
                     }
                 }
             }
-        },
-        Section("rules", "Architecture rules", report.ruleFailures.size) {
-            report.ruleFailures.forEach { rule ->
+            FailureType.RULE -> report.ruleFailures.forEach { rule ->
                 article {
                     h3 { code { +rule.ruleId } }
                     p { withCode(rule.title) }
                     ul("located") {
-                        rule.violations.forEach { violation ->
-                            li {
-                                violation.location?.let { location(it) }
-                                div("message") { withCode(violation.message) }
-                            }
-                        }
+                        rule.violations.forEach { violation -> located(violation.location) { withCode(violation.message) } }
                     }
                 }
             }
-        },
-        Section("tests", "Failed tests", report.testFailures.size) {
-            report.testFailures.forEach { test ->
+            FailureType.TEST -> report.testFailures.forEach { test ->
                 article {
-                    h3 {
-                        span("quiet") { +"${test.simpleClassName} › " }
-                        +test.testName
+                    h3 { +test.testName }
+                    fields {
+                        field("Class") { code { +test.simpleClassName } }
+                        field("Module") { code { +test.module } }
+                        tasks(test.tasks)
+                        test.location?.let { field("File") { location(it) } }
                     }
-                    p("where") { +(listOf(test.module) + test.tasks).joinToString(" · ") }
-                    pre { +test.message }
-                    test.location?.let { location(it) }
+                    pre("failure") { comparison(test.message) }
                     if (test.stackTrace.isNotEmpty()) {
-                        details {
+                        details("trace") {
                             summary { +"Stack trace" }
-                            pre("trace") { +test.stackTrace }
+                            pre { +test.stackTrace }
                         }
                     }
                 }
             }
-        },
-        Section("snapshots", "Snapshots", report.snapshotFailures.size) {
-            report.snapshotFailures.forEach { snapshot -> snapshot(snapshot) }
-        },
-        Section("tasks", "Other failed tasks", report.taskFailures.size) {
-            report.taskFailures.forEach { task ->
+            FailureType.SNAPSHOT -> report.snapshotFailures.forEach { snapshot(it) }
+            FailureType.TASK -> report.taskFailures.forEach { task ->
                 article {
-                    h3 { code { +task.task } }
-                    pre { +task.message }
+                    fields {
+                        field("Module") { code { +task.module } }
+                        field("Task") { code { +task.name } }
+                    }
+                    pre("failure") { +task.message }
                 }
             }
-        },
-    ).filter { it.count > 0 }
+        }
+    }
 
     fun render(): String = buildString {
         append("<!DOCTYPE html>\n")
@@ -118,46 +109,58 @@ private class HtmlReport(private val report: BuildReport, private val links: Sou
             head {
                 meta(charset = "utf-8")
                 meta("viewport", "width=device-width, initial-scale=1")
-                title("Build report: ${report.headline}")
+                title(report.title)
                 style { unsafe { +css } }
             }
             body {
                 header {
-                    h1 { +report.headline.replaceFirstChar(Char::uppercaseChar) }
+                    h1 { +report.title }
                     p { code { +report.command } }
-                    if (sections.size > 1) {
-                        nav {
-                            sections.forEach { section ->
-                                a("#${section.id}") {
-                                    +section.title
-                                    span("count") { +section.count.toString() }
+                    ul("counts") {
+                        report.counts.forEach { (type, count) ->
+                            li {
+                                a("#${type.id}") {
+                                    span("number") { +count.toString() }
+                                    +" ${plural(count, type.noun).substringAfter(' ')}"
                                 }
                             }
                         }
                     }
                 }
                 main {
-                    sections.forEach { item ->
-                        section {
-                            id = item.id
-                            h2 {
-                                +item.title
-                                span("count") { +item.count.toString() }
+                    report.counts.forEach { (type, count) ->
+                        details("section") {
+                            summary {
+                                +type.heading
+                                span("number") { +" [$count]" }
                             }
-                            item.content(this)
+                            // A browser opens a closed <details> when a link targets an element inside it.
+                            div {
+                                id = type.id
+                                entries(type)
+                            }
                         }
                     }
                 }
+                // Opens the target section in browsers that do not, and when the same link is clicked again.
+                script { unsafe { +OPEN_TARGET } }
             }
         }
         append('\n')
     }
 
+    private val FailureType.id: String get() = name.lowercase()
+
     private fun FlowContent.snapshot(snapshot: SnapshotFailure) = article {
         h3 { +snapshot.shortName }
-        p("where") { +"${snapshot.module} · ${snapshot.summary}" }
+        fields {
+            field("Result") { span(if (snapshot.percentDifference == null) "badge warning" else "badge error") { +snapshot.summary } }
+            field("Module") { code { +snapshot.module } }
+            tasks(snapshot.tasks)
+            snapshot.preview?.let { field("Preview") { location(it) } }
+            field("Accept") { code { +"./gradlew ${snapshot.module}:recordPaparazzi" } }
+        }
         if (snapshot.summary != snapshot.reason && snapshot.reason != "Images differ") p { +snapshot.reason }
-        snapshot.preview?.let { location(it) }
         val delta = snapshot.images.delta?.let(::embed)
         val actual = if (delta == null) snapshot.images.actual?.let(::embed) else null
         when {
@@ -165,32 +168,69 @@ private class HtmlReport(private val report: BuildReport, private val links: Sou
                 val expectedWidth = snapshot.images.expectedWidth ?: 1
                 val actualWidth = snapshot.images.actualWidth ?: 1
                 div("labels") {
-                    listOf("Expected" to expectedWidth, "Difference" to maxOf(expectedWidth, actualWidth), "Actual" to actualWidth)
-                        .forEach { (label, width) ->
-                            span {
-                                attributes["style"] = "flex: $width 1 0"
-                                +label
-                            }
+                    listOf(
+                        Triple("Expected", "expected", expectedWidth),
+                        Triple("Difference", "difference", maxOf(expectedWidth, actualWidth)),
+                        Triple("Actual", "actual", actualWidth),
+                    ).forEach { (label, style, width) ->
+                        span(style) {
+                            attributes["style"] = "flex: $width 1 0"
+                            +label
                         }
+                    }
                 }
                 img(alt = "Expected, difference and actual renders of ${snapshot.shortName}", src = delta)
             }
             actual != null -> figure("single") {
-                div("labels") { span { +"Actual" } }
+                div("labels") { span("actual") { +"Actual" } }
                 img(alt = "Actual render of ${snapshot.shortName}", src = actual)
             }
             snapshot.images.delta != null || snapshot.images.actual != null ->
                 p("quiet") { +"The image is in the evidence folder. This file reached its image size limit." }
         }
-        p("quiet") {
-            +"To accept the new render, run "
-            code { +"./gradlew ${snapshot.module}:recordPaparazzi" }
+    }
+
+    private fun FlowContent.fields(rows: TBODY.() -> Unit) = table("fields") { tbody { rows() } }
+
+    private fun TBODY.field(label: String, value: FlowContent.() -> Unit) = tr {
+        th(scope = ThScope.row) { +label }
+        td { value() }
+    }
+
+    private fun TBODY.tasks(tasks: List<String>) = field(taskLabel(tasks)) { tasks.forEach { div { code { +it } } } }
+
+    private fun UL.located(location: SourceLocation?, message: FlowContent.() -> Unit) = li {
+        location?.let { location(it) }
+        div("message") { message() }
+    }
+
+    private fun FlowContent.location(location: SourceLocation) = div("location") {
+        val url = links?.url(location)
+        if (url == null) code { +location.toString() } else a(url) { code { +location.toString() } }
+    }
+
+    /** Colours the two values in the message of an equality assertion. */
+    private fun FlowOrPhrasingContent.comparison(message: String) {
+        val parts = equalityMessages.firstNotNullOfOrNull { it.matchEntire(message) }?.destructured?.toList()
+            ?: return +message
+        parts.forEachIndexed { index, part ->
+            when (index) {
+                1 -> span("expected") { +part }
+                3 -> span("actual") { +part }
+                else -> +part
+            }
         }
     }
 
-    private fun FlowContent.location(location: SourceLocation) = p("location") {
-        val url = links?.url(location)
-        if (url == null) code { +location.toString() } else a(url) { code { +location.toString() } }
+    /** Kotlin puts names and types between single quotes. */
+    private fun FlowContent.compilerMessage(message: String) {
+        var end = 0
+        for (match in quoted.findAll(message)) {
+            +message.substring(end, match.range.first)
+            code { +match.groupValues[1] }
+            end = match.range.last + 1
+        }
+        +message.substring(end)
     }
 
     /** Shows each part of [text] between backticks as code. */
@@ -207,6 +247,23 @@ private class HtmlReport(private val report: BuildReport, private val links: Sou
     }
 
     private companion object {
+        // JUnit's message, then kotlin.test's message on JavaScript, wasm and Native.
+        val equalityMessages = listOf(
+            Regex("""(.*?expected: ?<)(.*)(> but was: ?<)(.*)(>.*)""", RegexOption.DOT_MATCHES_ALL),
+            Regex("""(.*?Expected <)(.*)(>, actual <)(.*)(>.*)""", RegexOption.DOT_MATCHES_ALL),
+        )
+        val quoted = Regex("""(?<!\w)'([^'\n]+)'(?!\w)""")
+        const val OPEN_TARGET = """
+            function openTarget() {
+              const target = location.hash && document.getElementById(location.hash.slice(1));
+              if (!target) return;
+              target.closest('details').open = true;
+              target.scrollIntoView();
+            }
+            addEventListener('hashchange', openTarget);
+            addEventListener('click', event => { if (event.target.closest('.counts a')) setTimeout(openTarget); });
+            openTarget();
+        """
         const val MAX_EMBEDDED_BYTES = 40L * 1024 * 1024
     }
 }

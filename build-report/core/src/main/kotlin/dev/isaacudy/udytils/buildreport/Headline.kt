@@ -2,20 +2,30 @@ package dev.isaacudy.udytils.buildreport
 
 import java.util.Locale
 
-/** The failure counts, such as `2 compile errors, 1 failed test`. */
-val BuildReport.headline: String
-    get() = listOf(
-        buildFailures.size to "build error",
-        compileFailures.sumOf { it.errors.size } to "compile error",
-        ruleFailures.size to "broken architecture rule",
-        testFailures.size to "failed test",
-        snapshotFailures.size to "failed snapshot",
-        taskFailures.size to "failed task",
-    ).filter { it.first > 0 }
-        .joinToString { (count, noun) -> plural(count, noun) }
-        .ifEmpty { "No failures were recorded" }
+internal enum class FailureType(val heading: String, val noun: String) {
+    BUILD("Build errors", "build error"),
+    COMPILER("Compiler errors", "compiler error"),
+    RULE("Broken architecture rules", "broken architecture rule"),
+    TEST("Failed tests", "failed test"),
+    SNAPSHOT("Failed snapshots", "failed snapshot"),
+    TASK("Other failed tasks", "other failed task"),
+}
+
+/** The number of failures of each type, without the types that have none. */
+internal val BuildReport.counts: Map<FailureType, Int>
+    get() = mapOf(
+        FailureType.BUILD to buildFailures.size,
+        FailureType.COMPILER to compileFailures.sumOf { it.errors.size },
+        FailureType.RULE to ruleFailures.size,
+        FailureType.TEST to testFailures.size,
+        FailureType.SNAPSHOT to snapshotFailures.size,
+        FailureType.TASK to taskFailures.size,
+    ).filterValues { it > 0 }
 
 internal fun plural(count: Int, noun: String): String = "$count $noun" + if (count == 1) "" else "s"
+
+/** The label for a list of task names. */
+internal fun taskLabel(tasks: List<String>): String = if (tasks.size == 1) "Task" else "Tasks"
 
 internal val SnapshotFailure.summary: String
     get() = percentDifference?.let { percent ->

@@ -4,6 +4,8 @@ import java.io.File
 
 /** The failures of one build. */
 data class BuildReport(
+    /** What failed, such as `Build and Test failed`. */
+    val title: String,
     /** The Gradle command, such as `./gradlew unitTest --continue`. */
     val command: String,
     val buildFailures: List<BuildFailure> = emptyList(),
@@ -55,6 +57,7 @@ data class TestFailure(
 
 data class SnapshotFailure(
     val module: String,
+    val tasks: List<String>,
     /** The golden path without its extension, or the test name for a golden with no failure record. */
     val name: String,
     val reason: String,
@@ -75,4 +78,7 @@ data class SnapshotImages(
 )
 
 /** A failed task that has no compiler errors and no failed tests. */
-data class TaskFailure(val task: String, val message: String)
+data class TaskFailure(val task: String, val message: String) {
+    val module: String get() = task.substringBeforeLast(':').ifEmpty { ":" }
+    val name: String get() = task.substringAfterLast(':')
+}

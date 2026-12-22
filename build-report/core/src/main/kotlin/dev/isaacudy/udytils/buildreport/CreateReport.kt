@@ -47,6 +47,7 @@ class FailedTask(val path: String, val messages: List<String>) {
  */
 fun createBuildReport(
     root: File,
+    title: String,
     command: String,
     build: BuildRecord,
 ): BuildReport {
@@ -75,6 +76,7 @@ fun createBuildReport(
                 })
                 snapshot != null -> snapshots += SnapshotFailure(
                     module = module.path,
+                    tasks = listOf(testTask),
                     name = snapshot.golden,
                     reason = snapshot.reason,
                     percentDifference = snapshot.percentDifference,
@@ -103,6 +105,7 @@ fun createBuildReport(
     }
 
     return BuildReport(
+        title = title,
         command = command,
         buildFailures = build.buildFailures.map { BuildFailure(displayFailure(it)) }.distinct(),
         compileFailures = compileFailures(compileTasks, build.compilerOutput, sources),

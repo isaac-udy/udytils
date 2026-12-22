@@ -39,7 +39,7 @@ private fun evidenceName(path: String): String = path.trimStart(':').replace(':'
 fun appendStepSummary(report: BuildReport, links: SourceLinks?, summaryFile: File) {
     val markdown = markdownSummary(report, links)
     val size = summaryFile.length() + markdown.toByteArray().size
-    summaryFile.appendText(if (size < MAX_SUMMARY_BYTES) "$markdown\n" else "## ❌ ${report.headline}\n\nThe HTML report has the details.\n\n")
+    summaryFile.appendText(if (size < MAX_SUMMARY_BYTES) "$markdown\n" else "## ❌ ${report.title}\n\nThe HTML report has the details.\n\n")
 }
 
 private const val MAX_SUMMARY_BYTES = 1_000_000

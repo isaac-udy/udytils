@@ -34,7 +34,7 @@ class BuildReportTest {
     fun `a compile error belongs to the module that contains the file`() {
         val cart = "${project.root}/feature/cart/server/src/main/kotlin/Cart.kt"
         val mixed = createBuildReport(
-            project.root, "",
+            project.root, "", "",
             BuildRecord(
                 modules = project.modules,
                 failedTasks = listOf(":app:server:compileKotlin", ":feature:cart:server:compileKotlin").map { FailedTask(it, listOf("Compilation error")) },
@@ -49,7 +49,7 @@ class BuildReportTest {
     fun `a compile task with no captured output reports Gradle's message`() {
         val failed = FailedTask(":app:server:compileKotlin", listOf("Execution failed for task ':app:server:compileKotlin'.", "A failure occurred while executing X", "Return type mismatch."))
 
-        val error = createBuildReport(project.root, "", BuildRecord(project.modules, listOf(failed))).compileFailures.single().errors.single()
+        val error = createBuildReport(project.root, "", "", BuildRecord(project.modules, listOf(failed))).compileFailures.single().errors.single()
 
         assertEquals(CompilerError(null, "Return type mismatch."), error)
     }
@@ -70,7 +70,7 @@ class BuildReportTest {
         val results = project.root.resolve("feature/cart/client/build/test-results/testAndroidHostTest")
         results.listFiles().orEmpty().forEach { it.setLastModified(1_000) }
 
-        val report = createBuildReport(project.root, "", BuildRecord(project.modules, aggregate, startedAt = 2_000))
+        val report = createBuildReport(project.root, "", "", BuildRecord(project.modules, aggregate, startedAt = 2_000))
 
         assertEquals(listOf("unitTest"), report.testFailures.single().tasks)
         assertEquals(emptyList(), report.taskFailures)
@@ -148,9 +148,9 @@ class BuildReportTest {
     @Test
     fun `the Markdown summary escapes messages and limits each section`() {
         val errors = (1..15).map { CompilerError(SourceLocation("A.kt", it), "expected 'List<*>' but `a_b` was *c*") }
-        val markdown = markdownSummary(BuildReport("./gradlew build", compileFailures = listOf(CompileFailure(":a", listOf("compileKotlin"), errors))))
+        val markdown = markdownSummary(BuildReport("Build failed", "./gradlew build", compileFailures = listOf(CompileFailure(":a", listOf("compileKotlin"), errors))))
 
-        assertContains(markdown, "## ❌ 15 compile errors")
+        assertContains(markdown, "## ❌ Build failed\n\n`./gradlew build`\n\n15 compiler errors\n\n<details>\n<summary><b>Compiler errors [15]</b></summary>\n\n")
         assertContains(markdown, """- `A.kt:1` expected 'List&lt;\*>' but `a_b` was \*c\*""")
         assertContains(markdown, "… 5 more errors in the HTML report")
         assertFalse("A.kt:11" in markdown)
@@ -158,7 +158,7 @@ class BuildReportTest {
 
     @Test
     fun `a message that contains a code fence stays inside its block`() {
-        val markdown = markdownSummary(BuildReport("x", taskFailures = listOf(TaskFailure(":a", "```\n# title\n```"))))
+        val markdown = markdownSummary(BuildReport("Build failed", "x", taskFailures = listOf(TaskFailure(":a", "```\n# title\n```"))))
 
         assertContains(markdown, "````\n```\n# title\n```\n````")
     }
@@ -173,8 +173,13 @@ class BuildReportTest {
 
         val html = files.html.readText()
         assertEquals(2, Regex("""<img [^>]*src="data:image/png;base64,""").findAll(html).count())
-        assertFalse(Regex("""<(?:link|script)\b""").containsMatchIn(html))
-        assertContains(html, "expected: &lt;CartState")
+        assertFalse(Regex("""<link\b|<script[^>]* src""").containsMatchIn(html))
+        assertContains(html, """expected: &lt;<span class="expected">CartState(items=2, total=£24.00)</span>&gt;""")
+        assertEquals(5, Regex("""<details class="section">""").findAll(html).count())
+        for (id in listOf("compiler", "rule", "test", "snapshot", "task")) {
+            assertContains(html, "href=\"#$id\"")
+            assertContains(html, "id=\"$id\"")
+        }
         assertEquals(listOf("build-failures.html", "evidence", "summary.md"), files.directory.list()?.sorted())
         assertEquals(
             listOf(

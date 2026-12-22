@@ -79,7 +79,7 @@ abstract class WriteReportAction : FlowAction<WriteReportAction.Parameters> {
             buildFailures = failuresOutsideTasks(failure),
             startedAt = parameters.failures.get().startedAt,
         )
-        val report = createBuildReport(root, parameters.command.get(), build)
+        val report = createBuildReport(root, reportTitle(environment), parameters.command.get(), build)
 
         val links = if (inGitHubActions) sourceLinks(environment) else null
         writeBuildReport(report, files, links, build)
@@ -98,6 +98,10 @@ abstract class WriteReportAction : FlowAction<WriteReportAction.Parameters> {
 /** Artifact names must be unique in a workflow run, and an unzipped artifact's name is its file name. */
 internal fun htmlFileName(environment: Map<String, String>): String =
     listOfNotNull("build-failures", environment["GITHUB_JOB"]?.takeIf { environment["GITHUB_ACTIONS"] == "true" }).joinToString("-") + ".html"
+
+/** GitHub Actions does not give a step its own name, so a workflow sets the name in `BUILD_REPORT_TITLE`. */
+internal fun reportTitle(environment: Map<String, String>): String =
+    "${environment["BUILD_REPORT_TITLE"]?.trim()?.ifEmpty { null } ?: "Build"} failed"
 
 private fun sourceLinks(environment: Map<String, String>): SourceLinks? {
     val server = environment["GITHUB_SERVER_URL"] ?: return null

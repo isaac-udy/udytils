@@ -51,11 +51,12 @@ class BuildReportPluginTest {
         val inActions = fail(
             *tasks,
             environment = mapOf(
-                "GITHUB_ACTIONS" to "true", "GITHUB_JOB" to "tests", "GITHUB_STEP_SUMMARY" to summary.path,
+                "GITHUB_ACTIONS" to "true", "BUILD_REPORT_TITLE" to "Build and Test", "GITHUB_JOB" to "tests", "GITHUB_STEP_SUMMARY" to summary.path,
                 "GITHUB_SERVER_URL" to "https://github.com", "GITHUB_REPOSITORY" to "example/shop", "GITHUB_SHA" to "abc123",
             ),
         )
         assertTrue(report.resolve("build-failures-tests.html").isFile)
+        assertContains(summary.readText(), "## ❌ Build and Test failed\n")
         assertContains(summary.readText(), "[`Broken.kt:2`](https://github.com/example/shop/blob/abc123/broken/src/main/kotlin/Broken.kt#L2)")
         assertTrue(inActions.output.lines().any { it.startsWith("::error file=broken/src/main/kotlin/Broken.kt,line=1,") })
 
@@ -65,16 +66,17 @@ class BuildReportPluginTest {
 
     private fun assertTaskFailures(result: BuildResult) {
         val summary = summary(result)
-        assertContains(summary, "## ❌ 2 compile errors, 3 failed tests, 1 failed task")
+        assertContains(summary, "2 compiler errors<br>3 failed tests<br>1 other failed task\n")
         assertContains(summary, "`Broken.kt:1` Return type mismatch")
         assertContains(summary, "`Broken.kt:2` Unresolved reference 'missing'")
         assertContains(summary, "tests expected:<4> but was:<3>")
         assertContains(summary, "tools expected:<4> but was:<3>")
-        assertContains(summary, "**SharedTest** › subtracts · `SharedTest.kt:4`<br>`:shared` · `jvmTest`")
+        assertContains(summary, "**subtracts**\n\n<table><tr><td>Class</td><td><code>SharedTest</code></td></tr><tr><td>Module</td><td><code>:shared</code></td></tr>" +
+            "<tr><td>Task</td><td><code>jvmTest</code></td></tr><tr><td>File</td><td><code>SharedTest.kt:4</code></td></tr></table>")
         assertContains(summary, "The upload was rejected.")
         assertEquals(listOf("shared.jvmTest", "tests.test", "tools.test"), report.resolve("evidence").list()?.sorted())
         assertTrue(report.resolve("evidence/tests.test/html/index.html").isFile)
-        assertContains(result.output, "Test SampleTest › adds\n  tests/src/test/java/sample/SampleTest.java:5 (:tests test)")
+        assertContains(result.output, "  Test    adds\n  Class   sample.SampleTest\n  Module  :tests\n  Task    test\n  File    tests/src/test/java/sample/SampleTest.java:5\n")
         assertFalse("could not be written" in result.output)
     }
 
@@ -85,7 +87,7 @@ class BuildReportPluginTest {
 
         val summary = summary(fail("help"))
 
-        assertContains(summary, "## ❌ 1 build error")
+        assertContains(summary, "## ❌ Build failed\n")
         assertContains(summary, "The version is missing.")
     }
 
@@ -116,7 +118,7 @@ class BuildReportPluginTest {
         .withTestKitDir(File(System.getProperty("testKitDirectory")))
         .withPluginClasspath()
         // CI sets the GitHub Actions variables for this test too.
-        .withEnvironment(System.getenv().filterKeys { !it.startsWith("GITHUB_") } + environment)
+        .withEnvironment(System.getenv().filterKeys { !it.startsWith("GITHUB_") && it != "BUILD_REPORT_TITLE" } + environment)
         .withArguments(*arguments, "--console=plain", "--max-workers=2")
 
     private fun file(path: String, content: String) {
