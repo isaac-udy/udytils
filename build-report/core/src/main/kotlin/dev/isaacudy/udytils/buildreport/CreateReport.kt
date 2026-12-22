@@ -69,6 +69,8 @@ fun createBuildReport(
         for ((testTask, case) in cases) {
             val rule = parseRuleFailure(case.message)
             val name = displayTestName(case.name)
+            // Kotlin's JS and wasm test tasks put the task's name before the class name.
+            val className = case.className.removePrefix("$testTask.")
             val snapshot = readSnapshotRecord(name, case.message)
             when {
                 rule != null -> rules += RuleFailure(rule.ruleId, rule.title, rule.violations.map { violation ->
@@ -91,12 +93,12 @@ fun createBuildReport(
                 else -> tests += TestFailure(
                     module = module.path,
                     tasks = listOf(testTask),
-                    className = case.className,
+                    className = className,
                     testName = name,
                     message = displayMessage(case.message),
                     stackTrace = trimStackTrace(case.stackTrace),
-                    location = failingLine(case.className, case.stackTrace)?.let { (fileName, line) ->
-                        val file = sources.find(module, fileName, case.className.substringBeforeLast('.', ""))
+                    location = failingLine(className, case.stackTrace)?.let { (fileName, line) ->
+                        val file = sources.find(module, fileName, className.substringBeforeLast('.', ""))
                         if (file == null) SourceLocation(fileName, line, inRepository = false) else sources.location(file, line)
                     },
                 )

@@ -78,6 +78,22 @@ class BuildReportTest {
     }
 
     @Test
+    fun `a JS test's class name does not start with the task's name`() {
+        val results = project.root.resolve("feature/cart/client/build/test-results/jsBrowserTest").apply { mkdirs() }
+        results.resolve("TEST-js.xml").writeText(
+            """
+            <testsuite name="jsBrowserTest.sample.CartTest"><testcase name="adds[js, browser]" classname="jsBrowserTest.sample.CartTest">
+            <failure message="AssertionError: Expected &lt;1&gt;, actual &lt;2&gt;.">AssertionError</failure></testcase></testsuite>
+            """.trimIndent(),
+        )
+        val failed = FailedTask(":feature:cart:client:jsBrowserTest", listOf("There were failing tests."))
+
+        val test = createBuildReport(project.root, "", "", BuildRecord(project.modules, listOf(failed))).testFailures.single()
+
+        assertEquals("sample.CartTest > adds", test.title)
+    }
+
+    @Test
     fun `a failure inside a coroutine reports the line in the test`() {
         val test = report.testFailures.single { it.className == "feature.cart.server.data.CartRepositoryTest" }
 
