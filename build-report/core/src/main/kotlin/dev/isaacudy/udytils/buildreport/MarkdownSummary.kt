@@ -24,42 +24,52 @@ private class MarkdownSummary(private val report: BuildReport, private val links
         section(FailureType.BUILD, report.buildFailures) { block(it.message) }
         section(FailureType.COMPILER, report.compileFailures) { failure ->
             fields("Module" to code(failure.module), taskLabel(failure.tasks) to codes(failure.tasks))
-            limited(failure.errors, "error") { error ->
-                val message = error.message.limitLines(MAX_LINES).lines().joinToString("<br>") { inline(it.trim()) }
-                line("- " + listOfNotNull(error.location?.let(::link), message).joinToString(" "))
+            indented {
+                limited(failure.errors, "error") { error ->
+                    val message = error.message.limitLines(MAX_LINES).lines().joinToString("<br>") { inline(it.trim()) }
+                    line("- " + listOfNotNull(error.location?.let(::link), message).joinToString(" "))
+                }
             }
         }
         section(FailureType.RULE, report.ruleFailures) { rule ->
-            line("**`${rule.ruleId}`**<br>${inline(rule.title)}")
+            line("**`${rule.ruleId}`**")
             line()
-            limited(rule.violations, "violation") { violation ->
-                line("- " + listOfNotNull(violation.location?.let(::link), inline(violation.message.lineSequence().first())).joinToString(" "))
+            indented {
+                line(inline(rule.title))
+                line()
+                limited(rule.violations, "violation") { violation ->
+                    line("- " + listOfNotNull(violation.location?.let(::link), inline(violation.message.lineSequence().first())).joinToString(" "))
+                }
             }
         }
         section(FailureType.TEST, report.testFailures) { test ->
             line("**${inline(test.testName)}**")
             line()
-            fields(
-                "Class" to code(test.simpleClassName),
-                "Module" to code(test.module),
-                taskLabel(test.tasks) to codes(test.tasks),
-                "File" to test.location?.let(::htmlLink),
-            )
-            block(test.message)
+            indented {
+                fields(
+                    "Class" to code(test.simpleClassName),
+                    "Module" to code(test.module),
+                    taskLabel(test.tasks) to codes(test.tasks),
+                    "File" to test.location?.let(::htmlLink),
+                )
+                block(test.message)
+            }
         }
         section(FailureType.SNAPSHOT, report.snapshotFailures, introduction = "The HTML report shows the images.") { snapshot ->
             line("**${inline(snapshot.shortName)}**")
             line()
-            fields(
-                "Result" to "<b>${snapshot.summary.html()}</b>",
-                "Module" to code(snapshot.module),
-                taskLabel(snapshot.tasks) to codes(snapshot.tasks),
-                "Preview" to snapshot.preview?.let(::htmlLink),
-            )
+            indented {
+                fields(
+                    "Result" to "<b>${snapshot.summary.html()}</b>",
+                    "Module" to code(snapshot.module),
+                    taskLabel(snapshot.tasks) to codes(snapshot.tasks),
+                    "Preview" to snapshot.preview?.let(::htmlLink),
+                )
+            }
         }
         section(FailureType.TASK, report.taskFailures) { task ->
             fields("Module" to code(task.module), "Task" to code(task.name))
-            block(task.message)
+            indented { block(task.message) }
         }
         return out.toString().trimEnd() + "\n"
     }
@@ -71,20 +81,32 @@ private class MarkdownSummary(private val report: BuildReport, private val links
         line("<details>")
         line("<summary><b>${type.heading} [${report.counts[type]}]</b></summary>")
         line()
-        if (introduction != null) {
-            line(introduction)
-            line()
-        }
-        entries.take(MAX_ENTRIES).forEachIndexed { index, item ->
-            if (index > 0) line()
-            entry(item)
-        }
-        if (entries.size > MAX_ENTRIES) {
-            line()
-            line("… and ${entries.size - MAX_ENTRIES} more in the HTML report.")
+        // GitHub's arrow is as wide as one level, so the entries of a section need two.
+        indented(levels = 2) {
+            if (introduction != null) {
+                line(introduction)
+                line()
+            }
+            entries.take(MAX_ENTRIES).forEachIndexed { index, item ->
+                if (index > 0) line()
+                entry(item)
+            }
+            if (entries.size > MAX_ENTRIES) {
+                line()
+                line("… and ${entries.size - MAX_ENTRIES} more in the HTML report.")
+            }
         }
         line()
         line("</details>")
+    }
+
+    /** GitHub removes `style` attributes and indents `<dd>`. Markdown inside `<dd>` requires the blank lines. */
+    private fun indented(levels: Int = 1, content: () -> Unit) {
+        line("<dl><dd>".repeat(levels))
+        line()
+        content()
+        line()
+        line("</dd></dl>".repeat(levels))
     }
 
     /** One row for each label and value. A table aligns the values. Markdown tables require a header row, so this is HTML. */

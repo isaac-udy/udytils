@@ -71,7 +71,7 @@ class BuildReportPluginTest {
         assertContains(summary, "`Broken.kt:2` Unresolved reference 'missing'")
         assertContains(summary, "tests expected:<4> but was:<3>")
         assertContains(summary, "tools expected:<4> but was:<3>")
-        assertContains(summary, "**subtracts**\n\n<table><tr><td>Class</td><td><code>SharedTest</code></td></tr><tr><td>Module</td><td><code>:shared</code></td></tr>" +
+        assertContains(summary, "**subtracts**\n\n<dl><dd>\n\n<table><tr><td>Class</td><td><code>SharedTest</code></td></tr><tr><td>Module</td><td><code>:shared</code></td></tr>" +
             "<tr><td>Task</td><td><code>jvmTest</code></td></tr><tr><td>File</td><td><code>SharedTest.kt:4</code></td></tr></table>")
         assertContains(summary, "The upload was rejected.")
         assertEquals(listOf("shared.jvmTest", "tests.test", "tools.test"), report.resolve("evidence").list()?.sorted())

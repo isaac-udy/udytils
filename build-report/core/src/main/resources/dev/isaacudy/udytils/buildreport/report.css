@@ -9,6 +9,8 @@
     --error: #ff9c94; --error-fill: #3b1f1e; --warning: #ffc96b; --warning-fill: #3d2e10; --good: #7fd996; --good-fill: #17331f;
   }
 }
+:root { --indent: 20px; }
+@media (max-width: 600px) { :root { --indent: 10px; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
 header, main { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
@@ -28,8 +30,11 @@ summary { cursor: pointer; }
 .section { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .section > summary { padding: 12px 16px; border-radius: 8px; font-size: 17px; font-weight: 600; }
 .section > summary:hover { background: var(--code); }
-.section > div { padding: 0 16px; scroll-margin-top: 60px; }
+/* 34px is the start of the section title, after the arrow. */
+.section > div { padding: 0 16px 0 calc(34px + var(--indent)); scroll-margin-top: 60px; }
 article { padding: 18px 0 22px; border-top: 1px solid var(--line); }
+/* The first element of an entry is its title. The details are one level deeper. */
+article > :not(:first-child) { margin-left: var(--indent); }
 .fields { border-spacing: 0; }
 .fields th { padding: 2px 20px 2px 0; color: var(--quiet); font-weight: 400; text-align: left; vertical-align: top; }
 .fields td { padding: 2px 0; vertical-align: top; overflow-wrap: anywhere; }
@@ -43,10 +48,10 @@ pre .expected { background: var(--good-fill); color: var(--good); }
 pre .actual { background: var(--card); color: var(--error); }
 .trace { margin-top: 10px; }
 .trace summary { color: var(--quiet); }
-.trace pre { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.trace pre { margin-left: var(--indent); white-space: pre; overflow-x: auto; overflow-wrap: normal; }
 .location { overflow-wrap: anywhere; }
 .quiet { color: var(--quiet); }
-ul.located { margin: 10px 0 0; padding: 0; list-style: none; }
+ul.located { margin-top: 10px; margin-bottom: 0; padding: 0; list-style: none; }
 ul.located li { padding: 8px 0; border-top: 1px solid var(--line); }
 ul.located li:last-child { padding-bottom: 0; }
 .message { white-space: pre-wrap; overflow-wrap: anywhere; }
