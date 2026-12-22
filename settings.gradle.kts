@@ -141,3 +141,8 @@ include(":trace-enro")
 project(":trace-enro").projectDir = file("trace/enro")
 include(":trace-sample")
 project(":trace-sample").projectDir = file("trace/sample")
+
+// Build report: Markdown, HTML and console reports for a failed build. The modules set their own
+// project group, so `:build-report:core` and the top-level `:core` have different identities.
+include(":build-report:core")
+include(":build-report:gradle-plugin")

@@ -52,6 +52,10 @@ class UdytilsArchitectureTest {
     @DisplayName("AtlasModules")
     fun atlasModules(): List<DynamicNode> = architectureGroupNodes(run, "AtlasModules")
 
+    @TestFactory
+    @DisplayName("BuildReportModules")
+    fun buildReportModules(): List<DynamicNode> = architectureGroupNodes(run, "BuildReportModules")
+
     @Test
     @Tag("audit")
     @DisplayName("audit")

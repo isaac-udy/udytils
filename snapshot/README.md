@@ -71,6 +71,12 @@ implements that layout. It is a custom Paparazzi `SnapshotHandler` because the s
 which joins with `_` and rejects `/`. It otherwise mirrors stock behaviour exactly — the same
 report/record/verify modes, the same `OffByTwo` pixel diff, threshold and size tolerance.
 
+### Failure files
+
+A failed verification writes the actual render, a side-by-side image of the difference, and a JSON
+record of the failure to `build/paparazzi/failures/`. The failure message names each file. The
+[build report](../build-report/README.md) plugin reads the record.
+
 ### Golden-path collisions fail the build
 
 If two discovered previews resolve to the same golden path they would take turns overwriting

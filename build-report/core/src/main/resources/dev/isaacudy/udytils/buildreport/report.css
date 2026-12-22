@@ -1,0 +1,66 @@
+:root {
+  color-scheme: light dark;
+  --page: #f6f7f8; --card: #fff; --text: #1c2024; --quiet: #60686f; --line: #dfe3e6; --code: #eef1f4; --link: #0a5fb4;
+  --error: #b3261e; --error-fill: #fdeceb; --warning: #7a4b00; --warning-fill: #ffedc7; --good: #1b6e33; --good-fill: #ddf3e2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #131517; --card: #1b1e21; --text: #e6e8ea; --quiet: #9aa3ab; --line: #2e3338; --code: #282d32; --link: #7ab7f5;
+    --error: #ff9c94; --error-fill: #3b1f1e; --warning: #ffc96b; --warning-fill: #3d2e10; --good: #7fd996; --good-fill: #17331f;
+  }
+}
+:root { --indent: 20px; }
+@media (max-width: 600px) { :root { --indent: 10px; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+header, main { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 32px; }
+h1 { margin: 0 0 4px; font-size: 28px; line-height: 1.25; color: var(--error); text-wrap: balance; overflow-wrap: anywhere; }
+h3 { margin: 0 0 8px; font-size: 16px; overflow-wrap: anywhere; }
+h3 code { font-size: 14px; font-weight: 600; }
+p { margin: 6px 0; }
+a { color: var(--link); }
+code, pre { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+header code { color: var(--quiet); overflow-wrap: anywhere; }
+.number { color: var(--error); font-weight: 600; font-variant-numeric: tabular-nums; }
+.counts { margin: 16px 0 24px; padding: 0; list-style: none; }
+.counts a { display: inline-block; padding: 3px 0; text-underline-offset: 3px; }
+main { padding-bottom: 64px; }
+summary { cursor: pointer; }
+.section { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.section > summary { padding: 12px 16px; border-radius: 8px; font-size: 17px; font-weight: 600; }
+.section > summary:hover { background: var(--code); }
+/* 34px is the start of the section title, after the arrow. */
+.section > div { padding: 0 16px 0 calc(34px + var(--indent)); scroll-margin-top: 60px; }
+article { padding: 18px 0 22px; border-top: 1px solid var(--line); }
+/* The first element of an entry is its title. The details are one level deeper. */
+article > :not(:first-child) { margin-left: var(--indent); }
+.fields { border-spacing: 0; }
+.fields th { padding: 2px 20px 2px 0; color: var(--quiet); font-weight: 400; text-align: left; vertical-align: top; }
+.fields td { padding: 2px 0; vertical-align: top; overflow-wrap: anywhere; }
+.badge { display: inline-block; padding: 0 8px; border-radius: 4px; font-weight: 600; }
+.badge.error { background: var(--error-fill); color: var(--error); }
+.badge.warning { background: var(--warning-fill); color: var(--warning); }
+pre { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.failure { background: var(--error-fill); }
+pre .expected, pre .actual { padding: 1px 3px; border-radius: 3px; font-weight: 600; }
+pre .expected { background: var(--good-fill); color: var(--good); }
+pre .actual { background: var(--card); color: var(--error); }
+.trace { margin-top: 10px; }
+.trace summary { color: var(--quiet); }
+.trace pre { margin-left: var(--indent); white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+.location { overflow-wrap: anywhere; }
+.quiet { color: var(--quiet); }
+ul.located { margin-top: 10px; margin-bottom: 0; padding: 0; list-style: none; }
+ul.located li { padding: 8px 0; border-top: 1px solid var(--line); }
+ul.located li:last-child { padding-bottom: 0; }
+.message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.message code, article > p code { padding: 1px 5px; border-radius: 4px; background: var(--error-fill); color: var(--error); }
+figure { margin: 14px 0 0; }
+figure .labels { display: flex; font-size: 13px; font-weight: 600; }
+figure .expected { color: var(--good); }
+figure .difference { color: var(--warning); }
+figure .actual { color: var(--error); }
+figure img { display: block; max-width: 100%; border: 1px solid var(--line); background: #fff; }
+figure.strip img { width: 100%; }
+figure.single img { max-height: 640px; }
