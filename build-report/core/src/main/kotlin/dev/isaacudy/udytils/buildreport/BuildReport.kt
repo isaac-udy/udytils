@@ -52,7 +52,7 @@ data class TestFailure(
     val stackTrace: String,
     val location: SourceLocation?,
 ) {
-    val simpleClassName: String get() = className.substringAfterLast('.')
+    val title: String get() = "$className > $testName"
 }
 
 data class SnapshotFailure(

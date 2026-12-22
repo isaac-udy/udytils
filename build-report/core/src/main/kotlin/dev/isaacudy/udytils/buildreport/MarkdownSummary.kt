@@ -43,11 +43,10 @@ private class MarkdownSummary(private val report: BuildReport, private val links
             }
         }
         section(FailureType.TEST, report.testFailures) { test ->
-            line("**${inline(test.testName)}**")
+            line("**${inline(test.title)}**")
             line()
             indented {
                 fields(
-                    "Class" to code(test.simpleClassName),
                     "Module" to code(test.module),
                     taskLabel(test.tasks) to codes(test.tasks),
                     "File" to test.location?.let(::htmlLink),

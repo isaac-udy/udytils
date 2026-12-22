@@ -73,9 +73,8 @@ private class HtmlReport(private val report: BuildReport, private val links: Sou
             }
             FailureType.TEST -> report.testFailures.forEach { test ->
                 article {
-                    h3 { +test.testName }
+                    h3 { +test.title }
                     fields {
-                        field("Class") { code { +test.simpleClassName } }
                         field("Module") { code { +test.module } }
                         tasks(test.tasks)
                         test.location?.let { field("File") { location(it) } }

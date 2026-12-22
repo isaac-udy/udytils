@@ -56,7 +56,7 @@ class BuildReportTest {
 
     @Test
     fun `a test that fails in two tasks is one failure`() {
-        val test = report.testFailures.single { it.simpleClassName == "CartViewModelTest" }
+        val test = report.testFailures.single { it.className == "feature.cart.client.ui.CartViewModelTest" }
 
         assertEquals(listOf("testAndroidHostTest", "unitTest"), test.tasks)
         assertEquals("total includes every item", test.testName)
@@ -79,7 +79,7 @@ class BuildReportTest {
 
     @Test
     fun `a failure inside a coroutine reports the line in the test`() {
-        val test = report.testFailures.single { it.simpleClassName == "CartRepositoryTest" }
+        val test = report.testFailures.single { it.className == "feature.cart.server.data.CartRepositoryTest" }
 
         assertEquals(33, test.location?.line)
         assertEquals("PSQLException: ERROR: column \"expires_at\" does not exist\n  Position: 34", test.message)
@@ -176,6 +176,7 @@ class BuildReportTest {
         assertFalse(Regex("""<link\b|<script[^>]* src""").containsMatchIn(html))
         assertContains(html, """expected: &lt;<span class="expected">CartState(items=2, total=£24.00)</span>&gt;""")
         assertEquals(5, Regex("""<details class="section">""").findAll(html).count())
+        assertContains(html, "<h3>feature.cart.client.ui.CartViewModelTest &gt; total includes every item</h3>")
         for (id in listOf("compiler", "rule", "test", "snapshot", "task")) {
             assertContains(html, "href=\"#$id\"")
             assertContains(html, "id=\"$id\"")

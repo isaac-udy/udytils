@@ -41,8 +41,7 @@ fun consoleDigest(report: BuildReport, reportUrl: String?): String = buildString
     }
     section(FailureType.TEST, report.testFailures) { test ->
         fields(
-            "Test" to test.testName,
-            "Class" to test.className,
+            "Test" to test.title,
             "Module" to test.module,
             taskLabel(test.tasks) to test.tasks.joinToString(),
             "File" to test.location?.toString(),
