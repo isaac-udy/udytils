@@ -2,17 +2,16 @@ package dev.isaacudy.udytils.state
 
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.transformWhile
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -74,10 +73,7 @@ fun <T> AsyncState.Companion.fromSuspending(
 
         val scope = FromSuspendingScope<T>()
 
-        val completionSignal = MutableSharedFlow<AsyncState<T>>()
-
         val output = merge(
-            completionSignal,
             scope.progress
                 // Drop leading indeterminate (null) progress — the initial indeterminate Loading
                 // is already emitted above (`emit(AsyncState.Loading())`), so without this an
@@ -96,20 +92,13 @@ fun <T> AsyncState.Companion.fromSuspending(
             flow {
                 emit(AsyncState.Success(block(scope)))
             },
-        ).takeWhile {
-            !it.isIdle()
+        ).transformWhile {
+            emit(it)
+            // The debounced progress can still be pending here, and must not follow Success.
+            !it.isSuccess()
         }
 
-        output.collect {
-            emit(it)
-            it.onSuccess {
-                // On a multi-threaded dispatcher the block can finish before merge subscribes to the signal, which would drop it.
-                completionSignal.subscriptionCount.first { count -> count > 0 }
-                completionSignal.emit(AsyncState.Idle())
-            }.onError {
-                throw it
-            }
-        }
+        emitAll(output)
     }.catch {
         emit(AsyncState.Error(it))
     }
