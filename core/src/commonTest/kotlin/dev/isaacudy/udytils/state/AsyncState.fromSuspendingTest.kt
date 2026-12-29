@@ -1,5 +1,6 @@
 package dev.isaacudy.udytils.state
 
+import kotlin.time.Duration.Companion.milliseconds
 import dev.isaacudy.udytils.state.AsyncState
 import dev.isaacudy.udytils.state.fromSuspending
 import dev.isaacudy.udytils.state.isSuccess
@@ -139,6 +140,25 @@ class AsyncStateFromSuspendingTest {
             assertTrue(loadingStates.any { it.progress == 0.75f }, "Should emit 75% progress")
             assertTrue(results.last().isSuccess(), "Flow should end with a Success state")
         }
+
+    @Test
+    fun `fromSuspending ends with Success when a progress update is still debounced`() = runTest {
+        val emissions = mutableListOf<AsyncState<String>>()
+
+        AsyncState
+            .fromSuspending {
+                emitProgress(1f)
+                delay(31.milliseconds)
+                "done"
+            }
+            .collect {
+                emissions += it
+                // The debounced progress becomes due while the collector handles Success.
+                if (it is AsyncState.Success) delay(10.milliseconds)
+            }
+
+        assertEquals("done", assertIs<AsyncState.Success<String>>(emissions.last()).data)
+    }
 
     @Test
     fun `fromSuspending completes when the block finishes before the flow subscribes to its completion`() =
